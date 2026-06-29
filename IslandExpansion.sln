@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36603.0 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IslandExpansion", "IslandExpansion\IslandExpansion.csproj", "{0F0D54F9-4CEE-4800-A12D-A0040999A9B6}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{0F0D54F9-4CEE-4800-A12D-A0040999A9B6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0F0D54F9-4CEE-4800-A12D-A0040999A9B6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0F0D54F9-4CEE-4800-A12D-A0040999A9B6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0F0D54F9-4CEE-4800-A12D-A0040999A9B6}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {84BC33C0-DBC9-4AA0-A548-35A4C9814488}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,13 @@
+{
+  "Name": "[FTM]_IslandExpansion",
+  "Author": "ResoNight",
+  "Version": "1.0.0",
+  "Description": "Part of Island Expansion",
+  "UniqueID": "ResoNight.IslandExpansion.FTM",
+  "MinimumApiVersion": "4.0.0",
+  "UpdateKeys": [ "Nexus:???" ],
+  "ContentPackFor": {
+    "UniqueID": "Esca.FarmTypeManager",
+    "MinimumVersion": "1.23.0"
+  }
+}

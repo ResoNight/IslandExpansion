@@ -1,0 +1,10 @@
+﻿{
+        "Name": "Island Expansion",
+        "Author": "ResoNight",
+        "Version": "1.0.0",
+        "Description": "An Island Expansion using Golden Walnut Framework",
+        "UniqueID": "ResoNight.IslandExpansionCode",
+        "EntryDll": "IslandExpansion.dll",
+        "MinimumApiVersion": "4.0.0",
+        "UpdateKeys": [ "Nexus:???" ]
+}
