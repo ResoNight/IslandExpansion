@@ -323,11 +323,11 @@ namespace IslandExpansion
 
         private void MailReceived_OnValueAdded(string value)
         {
-            if (value == "ResoNight.IslandExpansion_IslandNW_Bridge_Repaired")
+            if (value == "ResoNight.IslandExpansion_Island_NW_Bridge_Repaired")
             {
                 suspensionBridges.Add(new SuspensionBridge(98, 96));
             }
-            else if (value == "ResoNight.IslandExpansion_IslandF_Removed_Boulder_Volcano")
+            else if (value == "ResoNight.IslandExpansion_F_Island_Removed_Boulder")
             {
                 if (Game1.player.currentLocation.Name == "ResoNight.IslandExpansion_Farming_Island")
                 {
