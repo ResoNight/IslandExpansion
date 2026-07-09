@@ -1,44 +1,16 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
-using System.ComponentModel.Design;
-using System.Diagnostics;
-using System.Linq;
-using System.Net.Security;
-using System.Reflection;
-using System.Reflection.Emit;
-using System.Reflection.Metadata;
-using System.Runtime.CompilerServices;
-using System.Security.Cryptography.X509Certificates;
-using HarmonyLib;
+﻿using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Microsoft.Xna.Framework.Input;
-using Netcode;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
-using StardewModdingAPI.Utilities;
 using StardewValley;
-using StardewValley.Audio;
 using StardewValley.BellsAndWhistles;
-using StardewValley.Buildings;
 using StardewValley.Extensions;
 using StardewValley.GameData;
-using StardewValley.GameData.Buildings;
-using StardewValley.GameData.Objects;
-using StardewValley.Internal;
 using StardewValley.Locations;
-using StardewValley.Logging;
 using StardewValley.Menus;
-using StardewValley.Monsters;
-using StardewValley.Network;
-using StardewValley.Network.NetEvents;
-using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
-using xTile;
 using xTile.Dimensions;
-using static System.Net.Mime.MediaTypeNames;
-using static StardewValley.Minigames.CraneGame;
 
 namespace IslandExpansion
 {
@@ -47,12 +19,14 @@ namespace IslandExpansion
         public static ModEntry? Instance;
         public List<SuspensionBridge> suspensionBridges = [];
         public List<string> suspensionBrigdeLocations = ["ResoNight.IslandExpansion_islandNorthWest", "ResoNight.IslandExpansion_Farming_Island"];
+        public bool MoveBirdieToMSIsland = true;
 
         public override void Entry(IModHelper helper)
         {
             Instance = this;
             helper.Events.World.ObjectListChanged += World_ObjectListChanged;
             helper.Events.Player.Warped += Player_Warped;
+            helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
             helper.Events.GameLoop.SaveLoaded += GameLoop_SaveLoaded;
             helper.Events.World.TerrainFeatureListChanged += World_TerrainFeatureListChanged;
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_RepairPirateShip", HandleShipRepair);
@@ -61,6 +35,68 @@ namespace IslandExpansion
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_TotemRecipePickup", HandleTotemRecipePickup);
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_ThrowWalnutsIntoFountain", ThrowWalnutsIntoFountain);
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_BananaShrine", GorillaAnimations.HandleBananaShrine);
+
+            var config = Helper.Data.ReadJsonFile<Dictionary<string, string>>("config.json");
+            if (config == null) { Monitor.Log("config.json file is missing", LogLevel.Warn); }
+            else
+            {
+                if (config.TryGetValue("MoveBirdieToMoonscytheIsland", out var moveBirdie))
+                {
+                    if (moveBirdie.Equals("true", StringComparison.OrdinalIgnoreCase))
+                    {
+                        MoveBirdieToMSIsland = true;
+                    }
+                    else if (moveBirdie.Equals("false", StringComparison.OrdinalIgnoreCase))
+                    {
+                        MoveBirdieToMSIsland = false;
+                    }
+                    else
+                    {
+                        Monitor.Log($"The value in your config file under 'MoveBirdieToMoonscytheIsland' is '{moveBirdie}', but it must be either true or false!", LogLevel.Error);
+                    }
+                }
+                else
+                {
+                    Monitor.Log("The config file in the Mods/IslandExpansion/IslandExpansion folder does not contain the key 'MoveBirdieToMoonscytheIsland'. Please put it back in", LogLevel.Warn);
+                }
+            }
+
+
+            if (MoveBirdieToMSIsland)
+            {
+                new Harmony(ModManifest.UniqueID).Patch(
+                    original: AccessTools.Method(
+                        typeof(IslandSecret),
+                        "checkAction"
+                    ),
+                    prefix: new HarmonyMethod(
+                        typeof(HarmonyPatches),
+                        nameof(HarmonyPatches.IslandSecretCheckAction_Prefix)
+                    )
+                );
+
+                new Harmony(ModManifest.UniqueID).Patch(
+                    original: AccessTools.Method(
+                        typeof(GameLocation),
+                        "isActionableTile"
+                    ),
+                    postfix: new HarmonyMethod(
+                        typeof(HarmonyPatches),
+                        nameof(HarmonyPatches.GameLocationIsActionableTile_Postfix)
+                    )
+                );
+
+                new Harmony(ModManifest.UniqueID).Patch(
+                    original: AccessTools.Method(
+                        typeof(IslandWest),
+                        "resetLocalState"
+                    ),
+                    postfix: new HarmonyMethod(
+                        typeof(HarmonyPatches),
+                        nameof(HarmonyPatches.IslandWestResetLocalStateHarmony_Postfix)
+                    )
+                );
+            }
 
             new Harmony(ModManifest.UniqueID).Patch(
                 original: AccessTools.Method(
@@ -92,17 +128,6 @@ namespace IslandExpansion
                 postfix: new HarmonyMethod(
                     typeof(HarmonyPatches),
                     nameof(HarmonyPatches.IslandEastResetLocalStateHarmony_Postfix)
-                )
-            );
-
-            new Harmony(ModManifest.UniqueID).Patch(
-                original: AccessTools.Method(
-                    typeof(IslandWest),
-                    "resetLocalState"
-                ),
-                postfix: new HarmonyMethod(
-                    typeof(HarmonyPatches),
-                    nameof(HarmonyPatches.IslandWestResetLocalStateHarmony_Postfix)
                 )
             );
 
@@ -153,28 +178,6 @@ namespace IslandExpansion
             new Harmony(ModManifest.UniqueID).Patch(
                 original: AccessTools.Method(
                     typeof(IslandSecret),
-                    "checkAction"
-                ),
-                prefix: new HarmonyMethod(
-                    typeof(HarmonyPatches),
-                    nameof(HarmonyPatches.IslandSecretCheckAction_Prefix)
-                )
-            );
-
-            new Harmony(ModManifest.UniqueID).Patch(
-                original: AccessTools.Method(
-                    typeof(GameLocation),
-                    "isActionableTile"
-                ),
-                postfix: new HarmonyMethod(
-                    typeof(HarmonyPatches),
-                    nameof(HarmonyPatches.GameLocationIsActionableTile_Postfix)
-                )
-            );
-
-            new Harmony(ModManifest.UniqueID).Patch(
-                original: AccessTools.Method(
-                    typeof(IslandSecret),
                     "checkForBuriedItem"
                 ),
                 prefix: new HarmonyMethod(
@@ -193,6 +196,14 @@ namespace IslandExpansion
                     nameof(HarmonyPatches.BlockIslandSecretFunction)
                 )
             );
+        }
+
+        private void GameLoop_GameLaunched(object? sender, GameLaunchedEventArgs e)
+        {
+           if (MoveBirdieToMSIsland)
+            {
+                Game1.MasterPlayer.mailReceived.OnValueAdded += MailReceived_OnValueAdded;
+            }
         }
 
         private bool ThrowWalnutsIntoFountain(GameLocation location, string[] args, Farmer who, Point point)
@@ -273,7 +284,7 @@ namespace IslandExpansion
                 new Vector2(25f, 102f) * 64f,
                 new Vector2(26f, 102f) * 64f
                 ];
-            for (int i = 0; i < 5;  i++)
+            for (int i = 0; i < 5; i++)
             {
                 TemporaryAnimatedSprite sprite = new(0, walnutTiles[i], Color.Aquamarine)
                 {
@@ -285,21 +296,29 @@ namespace IslandExpansion
                 Game1.player.team.collectedNutTracker.Add($"ResoNight.IslandExpansion_F_Island_FountainWalnuts_{i + 1}");
             }
         }
-
         private void GameLoop_SaveLoaded(object? sender, SaveLoadedEventArgs e)
         {
-            Game1.MasterPlayer.mailReceived.OnValueAdded += MailReceived_OnValueAdded;
             Game1.getLocationFromName("IslandWest").largeTerrainFeatures.RemoveWhere(b => b.Tile == new Vector2(71, 4));
-            NPC Birdie = Game1.getCharacterFromName("Birdie");
-            if (Birdie.currentLocation.Name == "IslandWest")
-            {
-                Birdie.currentLocation.characters.Remove(Birdie);
-                Game1.AddCharacterIfNecessary("Birdie");
-            }
             if (Game1.player.mailReceived.Contains("ResoNight.IslandExpansion_Received_WarpTotemRecipe"))
             {
                 Game1.getLocationFromName("ResoNight.IslandExpansion_islandNorthWest").removeMapTile(84, 14, "Buildings");
             }
+
+            if (MoveBirdieToMSIsland)
+            {
+                Game1.MasterPlayer.mailReceived.Add("ResoNight.IslandExpansion_BirdieIsAtMoonscytheIsland");
+            }
+            else
+            {
+                Game1.MasterPlayer.mailReceived.Remove("ResoNight.IslandExpansion_BirdieIsAtMoonscytheIsland");
+            }
+            Game1.delayedActions.Add(new DelayedAction(1000, () =>
+            {
+                NPC Birdie = Game1.getCharacterFromName("Birdie");
+                Birdie.currentLocation.characters.Remove(Birdie);
+                Game1.AddCharacterIfNecessary("Birdie");
+            }));
+            
         }
 
         private void World_TerrainFeatureListChanged(object? sender, TerrainFeatureListChangedEventArgs e)
@@ -349,7 +368,7 @@ namespace IslandExpansion
         }
 
 
-        
+
         private bool HandleShipRepair(GameLocation location, string[] args, Farmer player, Point point)
         {
             if (player.ActiveItem.ItemId == "388" && player.ActiveItem.Stack == 999 && player.hasQuest("ResoNight.IslandExpansion_BrokenPirateShip"))
@@ -366,7 +385,8 @@ namespace IslandExpansion
                     player.addQuest("ResoNight.IslandExpansion_BrokenPirateShip");
                 }
                 else { }
-            };
+            }
+            ;
             return true;
         }
 
@@ -436,9 +456,9 @@ namespace IslandExpansion
             }
         }
     }
-        
 
-        
+
+
 
     internal static class TotemHarmonyPatches
     {
@@ -784,7 +804,7 @@ namespace IslandExpansion
             {
                 GorillaAnimations.AddGorillaShrineTorches(0);
             }
-            if (Game1.timeOfDay > 1700)
+            if (Game1.timeOfDay > 1700 && ModEntry.Instance!.MoveBirdieToMSIsland)
             {
                 __instance.temporarySprites.Add(new TemporaryAnimatedSprite("LooseSprites\\Cursors", new Microsoft.Xna.Framework.Rectangle(276, 1985, 12, 11), new Vector2(91f, 57f) * 64f + new Vector2(-16f, -32f), flipped: false, 0f, Color.White)
                 {
@@ -907,6 +927,8 @@ namespace IslandExpansion
         public static bool BlockIslandSecretFunction()
         {
             return false;
-        }
+        }  
     }
 }
+
+    

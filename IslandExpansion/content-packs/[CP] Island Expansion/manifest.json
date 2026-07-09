@@ -1,0 +1,29 @@
+{
+    "Name": "[CP]_IslandExpansion",
+    "Author": "ResoNight",
+    "Version": "1.0.3",
+    "Description": "Part of Island Expansion",
+    "UniqueID": "ResoNight.IslandExpansion",
+    "UpdateKeys": [ "Nexus:48400" ],
+    "ContentPackFor": {
+        "UniqueID": "Pathoschild.ContentPatcher"
+    },
+    "Dependencies": [
+        {
+            "UniqueID": "Pathoschild.ContentPatcher",
+            "MinimumVersion": "2.9.1"
+        },
+        {
+            "UniqueID": "Esca.FarmTypeManager",
+            "MinimumVersion": "1.26.1"
+        },
+        {
+            "UniqueID": "ichortower.SecretNoteFramework",
+            "MinimumVersion": "1.2.1"
+        },
+        {
+            "UniqueID": "ResoNight.GoldenWalnutFramework",
+            "MinimumVersion": "1.0.1"
+        }
+    ]
+}
