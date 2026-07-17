@@ -1,12 +1,12 @@
 ﻿{
         "Name": "Island Expansion",
         "Author": "ResoNight",
-        "Version": "1.0.3",
+        "Version": "1.0.5",
         "Description": "An Island Expansion using Golden Walnut Framework",
         "UniqueID": "ResoNight.IslandExpansionCode",
         "EntryDll": "IslandExpansion.dll",
         "MinimumApiVersion": "4.0.0",
-        "UpdateKeys": [ "Nexus:???" ],
+        "UpdateKeys": [ "Nexus:48400" ],
         "Dependencies": [
             { "UniqueID": "Pathoschild.ContentPatcher", "IsRequired": false }
         ]

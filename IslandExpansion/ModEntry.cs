@@ -26,7 +26,6 @@ namespace IslandExpansion
             Instance = this;
             helper.Events.World.ObjectListChanged += World_ObjectListChanged;
             helper.Events.Player.Warped += Player_Warped;
-            helper.Events.GameLoop.GameLaunched += GameLoop_GameLaunched;
             helper.Events.GameLoop.SaveLoaded += GameLoop_SaveLoaded;
             helper.Events.World.TerrainFeatureListChanged += World_TerrainFeatureListChanged;
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_RepairPirateShip", HandleShipRepair);
@@ -198,17 +197,9 @@ namespace IslandExpansion
             );
         }
 
-        private void GameLoop_GameLaunched(object? sender, GameLaunchedEventArgs e)
-        {
-           if (MoveBirdieToMSIsland)
-            {
-                Game1.MasterPlayer.mailReceived.OnValueAdded += MailReceived_OnValueAdded;
-            }
-        }
-
         private bool ThrowWalnutsIntoFountain(GameLocation location, string[] args, Farmer who, Point point)
         {
-            if (Game1.MasterPlayer.mailReceived.Contains("ResoNight.IslandExpansion_GotFountainWalnuts") || GameStateQuery.CheckConditions("ichortower.SecretNoteFramework_PLAYER_HAS_MOD_NOTE Any {{ModID}}_SecretNote_F_Island_Fountain"))
+            if (Game1.MasterPlayer.mailReceived.Contains("ResoNight.IslandExpansion_GotFountainWalnuts") || !GameStateQuery.CheckConditions("ichortower.SecretNoteFramework_PLAYER_HAS_MOD_NOTE Any ResoNight.IslandExpansion_SecretNote_F_Island_Fountain"))
             {
                 return false;
             }
@@ -277,7 +268,7 @@ namespace IslandExpansion
 
         private void dropFountainWalnuts(GameLocation location)
         {
-            List<Vector2> walnutTiles = [
+            List<Vector2> spawnTiles = [
                 new Vector2(24f, 101f) * 64f,
                 new Vector2(26f, 101f) * 64f,
                 new Vector2(24f, 102f) * 64f,
@@ -286,18 +277,26 @@ namespace IslandExpansion
                 ];
             for (int i = 0; i < 5; i++)
             {
-                TemporaryAnimatedSprite sprite = new(0, walnutTiles[i], Color.Aquamarine)
+                TemporaryAnimatedSprite sprite = new(0, spawnTiles[i], Color.Aquamarine)
                 {
                     alpha = 0.5f
                 };
                 location.temporarySprites.Add(sprite);
                 location.playSound("dropItemInWater");
-                Game1.createItemDebris(ItemRegistry.Create("(O)73"), walnutTiles[i], 0);
-                Game1.player.team.collectedNutTracker.Add($"ResoNight.IslandExpansion_F_Island_FountainWalnuts_{i + 1}");
+                if (!Game1.player.team.collectedNutTracker.Contains("ResoNight.IslandExpansion_F_Island_FountainWalnuts_5"))
+                {
+                    Game1.createItemDebris(ItemRegistry.Create("(O)73"), spawnTiles[i], 0);
+                    Game1.player.team.collectedNutTracker.Add($"ResoNight.IslandExpansion_F_Island_FountainWalnuts_{i + 1}");
+                }
+                else
+                {
+                    Game1.createItemDebris(ItemRegistry.Create("(O)166"), spawnTiles[i], 0, null, 6688);
+                }
             }
         }
         private void GameLoop_SaveLoaded(object? sender, SaveLoadedEventArgs e)
         {
+            Game1.MasterPlayer.mailReceived.OnValueAdded += MailReceived_OnValueAdded;
             Game1.getLocationFromName("IslandWest").largeTerrainFeatures.RemoveWhere(b => b.Tile == new Vector2(71, 4));
             if (Game1.player.mailReceived.Contains("ResoNight.IslandExpansion_Received_WarpTotemRecipe"))
             {
@@ -359,11 +358,11 @@ namespace IslandExpansion
         {
             if (e.NewLocation.Name == "ResoNight.IslandExpansion_Farming_Island" && !Game1.MasterPlayer.mailReceived.Contains("ResoNight.IslandExpansion_Visited_Farming_Island"))
             {
-                Game1.MasterPlayer.mailReceived.Add("ResoNight.IslandExpansion_Visited_Farming_Island");
+                Game1.player.team.RequestSetMail(StardewValley.Network.NetEvents.PlayerActionTarget.All, "ResoNight.IslandExpansion_Visited_Farming_Island", StardewValley.Network.NetEvents.MailType.Received, true);
             }
             else if (e.NewLocation.Name == "ResoNight.IslandExpansion_Volcano" && !Game1.MasterPlayer.mailReceived.Contains("ResoNight.IslandExpansion_Visited_Volcano"))
             {
-                Game1.MasterPlayer.mailReceived.Add("ResoNight.IslandExpansion_Visited_Volcano");
+                Game1.player.team.RequestSetMail(StardewValley.Network.NetEvents.PlayerActionTarget.All, "ResoNight.IslandExpansion_Visited_Volcano", StardewValley.Network.NetEvents.MailType.Received, true);
             }
         }
 
@@ -836,7 +835,7 @@ namespace IslandExpansion
         {
             var m = ModEntry.Instance!;
             m.suspensionBridges.Clear();
-            if (Game1.MasterPlayer.mailReceived.Contains("ResoNight.IslandExpansion_IslandNW_Bridge_Repaired") && __instance.Name == "ResoNight.IslandExpansion_islandNorthWest")
+            if (Game1.MasterPlayer.mailReceived.Contains("ResoNight.IslandExpansion_Island_NW_Bridge_Repaired") && __instance.Name == "ResoNight.IslandExpansion_islandNorthWest")
             {
                 m.suspensionBridges.Add(new SuspensionBridge(98, 96));
             }
@@ -882,11 +881,32 @@ namespace IslandExpansion
             //this is necessary so the bush is not getting regenerated with the ResetTerrainFeatures Mod
         }
 
-        public static void IslandSecretCheckAction_Prefix(Location tileLocation, Farmer who, GameLocation __instance, ref bool __result)
+        public static bool IslandSecretCheckAction_Prefix(Location tileLocation, Farmer who, GameLocation __instance, ref bool __result)
         {
             NPC birdie = Game1.getCharacterFromName("Birdie");
             if (birdie != null && !birdie.IsInvisible && birdie.Tile == new Vector2(tileLocation.X, tileLocation.Y))
             {
+                if (who.mailReceived.Add("birdieQuestBegun"))
+                {
+                    who.Halt();
+                    Game1.globalFadeToBlack(delegate
+                    {
+                        __instance.startEvent(new Event(Game1.content.LoadString("Strings\\Locations:IslandSecret_Event_BirdieIntro"), null, "-888999"));
+                    });
+                    __result = true;
+                    return false;
+                }
+                if (who.hasQuest("130") && who.ActiveObject?.QualifiedItemId == "(O)870" && who.mailReceived.Add("birdieQuestFinished"))
+                {
+                    who.Halt();
+                    Game1.globalFadeToBlack(delegate
+                    {
+                        who.reduceActiveItemByOne();
+                        __instance.startEvent(new Event(Game1.content.LoadString("Strings\\Locations:IslandSecret_Event_BirdieFinished"), null, "-666777"));
+                    });
+                    __result = true;
+                    return false;
+                }
                 if (who.mailReceived.Contains("birdieQuestFinished"))
                 {
                     if (who.ActiveObject != null)
@@ -906,7 +926,10 @@ namespace IslandExpansion
                         }
                     }
                 }
+                __result = true;
+                return false;
             }
+            return true;
         }
 
         public static void GameLocationIsActionableTile_Postfix(int xTile, int yTile, Farmer who, GameLocation __instance, ref bool __result)

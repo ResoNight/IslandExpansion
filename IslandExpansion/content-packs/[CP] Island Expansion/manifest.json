@@ -1,10 +1,10 @@
 {
     "Name": "[CP]_IslandExpansion",
     "Author": "ResoNight",
-    "Version": "1.0.3",
+    "Version": "1.0.5",
     "Description": "Part of Island Expansion",
     "UniqueID": "ResoNight.IslandExpansion",
-    "UpdateKeys": [ "Nexus:48400" ],
+    "UpdateKeys": [ "Nexus:???" ],
     "ContentPackFor": {
         "UniqueID": "Pathoschild.ContentPatcher"
     },
@@ -23,7 +23,7 @@
         },
         {
             "UniqueID": "ResoNight.GoldenWalnutFramework",
-            "MinimumVersion": "1.0.1"
+            "MinimumVersion": "1.0.2"
         }
     ]
 }
