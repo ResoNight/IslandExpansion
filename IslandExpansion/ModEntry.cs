@@ -32,6 +32,7 @@ namespace IslandExpansion
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_WalnutRoomDoor", HandleQiWalnutRoomDoor);
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_QuestionmarkEmote", HandleQuestionmarkEmote);
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_TotemRecipePickup", HandleTotemRecipePickup);
+            GameLocation.RegisterTileAction("ResoNight.IslandExpansion_F_Island_FarmObelisk", HandleFarmObeliskWarp);
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_ThrowWalnutsIntoFountain", ThrowWalnutsIntoFountain);
             GameLocation.RegisterTileAction("ResoNight.IslandExpansion_BananaShrine", GorillaAnimations.HandleBananaShrine);
 
@@ -197,6 +198,12 @@ namespace IslandExpansion
             );
         }
 
+        private bool HandleFarmObeliskWarp(GameLocation location, string[] args, Farmer who, Point point)
+        {
+            Game1.getLocationFromName("IslandWest").performAction(["FarmObelisk"], who, default);
+            return true;
+        }
+
         private bool ThrowWalnutsIntoFountain(GameLocation location, string[] args, Farmer who, Point point)
         {
             if (Game1.MasterPlayer.mailReceived.Contains("ResoNight.IslandExpansion_GotFountainWalnuts") || !GameStateQuery.CheckConditions("ichortower.SecretNoteFramework_PLAYER_HAS_MOD_NOTE Any ResoNight.IslandExpansion_SecretNote_F_Island_Fountain"))
@@ -311,13 +318,16 @@ namespace IslandExpansion
             {
                 Game1.MasterPlayer.mailReceived.Remove("ResoNight.IslandExpansion_BirdieIsAtMoonscytheIsland");
             }
+
             Game1.delayedActions.Add(new DelayedAction(1000, () =>
             {
                 NPC Birdie = Game1.getCharacterFromName("Birdie");
                 Birdie.currentLocation.characters.Remove(Birdie);
                 Game1.AddCharacterIfNecessary("Birdie");
             }));
-            
+
+            Game1.getLocationFromName("ResoNight.IslandExpansion_Moonscythe_Island").addOneTimeGiftBox(ItemRegistry.Create("(O)688", 3), 75, 42, 4);
+            Game1.getLocationFromName("ResoNight.IslandExpansion_Farming_Island").addOneTimeGiftBox(ItemRegistry.Create("(O)688", 3), 90, 129, 4);
         }
 
         private void World_TerrainFeatureListChanged(object? sender, TerrainFeatureListChangedEventArgs e)
@@ -441,6 +451,7 @@ namespace IslandExpansion
             who.mailReceived.Add("ResoNight.IslandExpansion_Received_WarpTotemRecipe");
             who.craftingRecipes.Add("ResoNight.IslandExpansion_MoonscytheIslandTotem", 0);
             Game1.getLocationFromName("ResoNight.IslandExpansion_islandNorthWest").removeMapTile(84, 14, "Buildings");
+            who.addQuest("ResoNight.IslandExpansion_CraftTotemQuest");
             return true;
         }
 
